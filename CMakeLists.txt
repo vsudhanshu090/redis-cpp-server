@@ -9,7 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_library(project_warnings INTERFACE)
 target_compile_options(project_warnings INTERFACE -Wall -Wextra -Werror)
 
-add_library(kvcore STATIC src/server.cpp)
+add_library(kvcore STATIC src/server.cpp src/fd.cpp)
 target_include_directories(kvcore PUBLIC include)
 target_link_libraries(kvcore PRIVATE project_warnings)
 
