@@ -29,6 +29,8 @@ int Fd::release() {
 }
 
 void Fd::reset(int new_fd) {
+    if (fd == new_fd)
+        return;
     if (fd >= 0)
         ::close(fd);
     fd = new_fd;

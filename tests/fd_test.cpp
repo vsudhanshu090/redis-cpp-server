@@ -1,12 +1,15 @@
 #include <gtest/gtest.h>
 #include <kvcore/fd.h>
 
+#include <utility>
 #include <cerrno>
 #include <fcntl.h>
 #include <unistd.h>
 
-bool is_open(int fd) {
-    return fcntl(fd, F_GETFD) != -1;
+namespace {
+    bool is_open(int fd) {
+        return fcntl(fd, F_GETFD) != -1;
+    }
 }
 
 TEST(Fd, DestructorCloses) {
@@ -61,4 +64,5 @@ TEST(Fd, ReleaseDoesNotClose) {
     fd.release();
     EXPECT_TRUE(is_open(fds[0]));
     EXPECT_FALSE(fd.valid());
+    ::close(fds[0]);
 }
