@@ -20,16 +20,16 @@ using namespace std;
 
 namespace kv {
 
-// Creates a socket connection and throws std::runtime_error on failure
+// Creates a listening socket and throws std::runtime_error on failure
 Fd create_listener(uint16_t port);
 
-// Blocks. Returns an invalid Fd if accept fails for a reason other than EINTR
+// Gives a connection socket. Returns an invalid Fd if accept fails for a reason other than EINTR
 Fd accept_client(const Fd& listener);
 
 // Returns bytes read, 0 on EOF, -1 on error. Retries on EINTR
 ssize_t read_some(const Fd& fd, char* buf, size_t cap);
 
-// Sends everything, looping over partial writes. Returns false on error
+// Sends bytes, looping over partial writes. Returns false on error
 bool write_all(const Fd& fd, string_view data);
 
 }
