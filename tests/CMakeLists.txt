@@ -1,6 +1,6 @@
 include(GoogleTest)
 
-add_executable(kv_tests smoke_test.cpp)
+add_executable(kv_tests smoke_test.cpp fd_test.cpp)
 target_link_libraries(kv_tests PRIVATE kvcore GTest::gtest_main project_warnings)
 
 gtest_discover_tests(kv_tests)
