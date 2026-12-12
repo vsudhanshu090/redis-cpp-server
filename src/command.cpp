@@ -1,5 +1,3 @@
-#pragma once
-
 #include "kvcore/command.h"
 #include "kvcore/reply.h"
 

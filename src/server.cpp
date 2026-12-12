@@ -53,7 +53,7 @@ void handle_client(const Fd& client) {
 
         // send all responses together
         if (!output.empty()) {
-            if (write_all(client, output) < 0)
+            if (!write_all(client, output))
                 break;
         }
     }
