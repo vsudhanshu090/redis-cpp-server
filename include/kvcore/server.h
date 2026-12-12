@@ -1,5 +1,11 @@
 #pragma once 
 
+#include "kvcore/fd.h"
+
+using namespace std;
+
 namespace kv {
-    int answer();
+    
+void handle_client(const Fd& client);
+
 }

@@ -85,7 +85,7 @@ nc 127.0.0.1 8000
 This creates a TCP connection to this IP and port
 */
 
-Fd kv::create_listener(uint16_t port) {
+Fd create_listener(uint16_t port) {
     // socket() : create a socket fd
     Fd fd(::socket(AF_INET, SOCK_STREAM, 0));
     if (!fd.valid()) {
@@ -115,7 +115,7 @@ Fd kv::create_listener(uint16_t port) {
     return fd;
 }
 
-Fd kv::accept_client(const Fd& listener) {
+Fd accept_client(const Fd& listener) {
     while(true) {
         Fd client_fd(::accept(listener.get(), nullptr, nullptr));
         if (!client_fd.valid()) {
@@ -127,7 +127,7 @@ Fd kv::accept_client(const Fd& listener) {
     }
 }
 
-ssize_t kv::read_some(const Fd& fd, char* buf, size_t cap) {
+ssize_t read_some(const Fd& fd, char* buf, size_t cap) {
     while(true) {
         ssize_t n = ::read(fd.get(), buf, cap);
         if (n == -1) {
@@ -139,7 +139,7 @@ ssize_t kv::read_some(const Fd& fd, char* buf, size_t cap) {
     }
 }
 
-bool kv::write_all(const Fd& fd, string_view data) {
+bool write_all(const Fd& fd, string_view data) {
     size_t sent = 0;
     while(sent < data.size()) {
         ssize_t n = ::send(fd.get(), data.data()+sent, data.size()-sent, MSG_NOSIGNAL);

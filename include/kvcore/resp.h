@@ -10,6 +10,7 @@ using namespace std;
 
 /*
 RESP = Redis serialization protocol
+Parses incoming RESP bytes
 
 $5\r\nHELLO\r\n
 ---RESP2 PARSER---
