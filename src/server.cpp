@@ -35,6 +35,7 @@ void handle_client(const Fd& client) {
                 break;
             if (result.status == ParseStatus::Error) {
                 write_error(output, "ERROR Protocol error");
+                write_all(client, output);
                 break;
             }
 
@@ -42,8 +43,8 @@ void handle_client(const Fd& client) {
             string error;
 
             if (!parse_command_args(result.value, args, error)) {
-                write_error(output, "ERROR Protocol error");
-                buffer.consume(result.consumed);
+                write_error(output, "ERROR Protocol error: " + error);
+                write_all(client, output);
                 break;
             }
 

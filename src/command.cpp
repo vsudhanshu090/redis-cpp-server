@@ -50,7 +50,12 @@ bool parse_command_args(const RespValue& value, vector<string>& args, string& er
 void dispatch_command(const vector<string>& args, string& out) {
     string command = to_upper(args[0]);
     if (command == "PING") {
-        write_simple(out, "PONG");
+        if (args.size() == 1)
+            write_simple(out, "PONG");
+        else if (args.size() == 2) 
+            write_bulk(out, args[1]);
+        else
+            write_error(out, "ERR wrong number of arguments for 'ping' command");
     }
     else if (command == "ECHO") {
         if (args.size() != 2) {

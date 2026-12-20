@@ -80,6 +80,38 @@ bool parse_int64(string_view input, int64_t& value){
 
 namespace kv {
 
+ParseResult parse_value(string_view input, size_t& pos);
+ParseResult parse_simple_string(string_view input, size_t& pos, RespType type, char expected_prefix);
+ParseResult parse_integer(string_view input, size_t& pos);
+ParseResult parse_bulk_string(string_view input, size_t& pos);
+ParseResult parse_array(string_view input, size_t& pos);
+
+ParseResult make_result(ParseStatus status) {
+    ParseResult result;
+    result.status = status;
+    return result;
+}
+
+ParseResult parse_value(string_view input, size_t& pos) {
+    if (input.empty() || pos >= input.size())
+        return make_result(ParseStatus::Incomplete);
+    
+    switch (input[pos]) {
+        case '+':
+            return parse_simple_string(input, pos, RespType::SimpleString, '+');
+        case '-':
+            return parse_simple_string(input, pos, RespType::Error, '-');
+        case ':':
+            return parse_integer(input, pos);
+        case '$':
+            return parse_bulk_string(input, pos);
+        case '*':
+            return parse_array(input, pos);
+        default:
+            return make_result(ParseStatus::Error);
+    }
+}
+
 ParseResult parse_command(string_view input) {
     size_t pos = 0;
     return parse_value(input, pos);
@@ -91,13 +123,13 @@ ParseResult parse_simple_string(string_view input, size_t& pos, RespType type, c
     size_t next = 0;
 
     if (input[pos] != expected_prefix)
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
 
     LineStatus result = read_line(input, pos+1, line, next);
     if (result == LineStatus::TooLong)
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
     if (result == LineStatus::Incomplete)
-        return {ParseStatus::Incomplete};
+        return make_result(ParseStatus::Incomplete);
     
     RespValue value;
     value.type = type;
@@ -118,17 +150,17 @@ ParseResult parse_integer(string_view input, size_t& pos) {
     size_t next = 0;
 
     if (input[pos] != ':')
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
 
     LineStatus result = read_line(input, pos+1, line, next);
     if (result == LineStatus::TooLong)
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
     if (result == LineStatus::Incomplete)
-        return {ParseStatus::Incomplete};
+        return make_result(ParseStatus::Incomplete);
     
     int64_t number = 0;
     if (!parse_int64(line, number))
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
     
     RespValue value;
     value.type = RespType::Integer;
@@ -149,26 +181,26 @@ ParseResult parse_bulk_string(string_view input, size_t& pos) {
     size_t next = 0;
 
     if (input[pos] != '$')
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
 
     LineStatus result = read_line(input, pos+1, line, next);
     if (result == LineStatus::TooLong)
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
     if (result == LineStatus::Incomplete)
-        return {ParseStatus::Incomplete};
+        return make_result(ParseStatus::Incomplete);
     
     int64_t length = 0;
     if (!parse_int64(line, length) || length<0 || length>maxBulkLength)
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
 
     size_t available = input.size() - next;
     size_t payload_length = static_cast<size_t>(length);
     if (available < payload_length || available - payload_length < 2)
-        return {ParseStatus::Incomplete};
+        return make_result(ParseStatus::Incomplete);
     
     size_t payload_end = next + payload_length;
     if (input[payload_end]!='\r' || input[payload_end+1]!='\n')
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
     
     RespValue value;
     value.type = RespType::BulkString;
@@ -189,17 +221,17 @@ ParseResult parse_array(string_view input, size_t& pos) {
     size_t next = 0;
 
     if (input[pos] != '*')
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
 
     LineStatus result = read_line(input, pos+1, line, next);
     if (result == LineStatus::TooLong)
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
     if (result == LineStatus::Incomplete)
-        return {ParseStatus::Incomplete};
+        return make_result(ParseStatus::Incomplete);
 
     int64_t count = 0;
     if (!parse_int64(line, count) || count<0 || count>maxArrayLength)
-        return {ParseStatus::Error};
+        return make_result(ParseStatus::Error);
     
     RespValue value;
     value.type = RespType::Array;
@@ -220,26 +252,6 @@ ParseResult parse_array(string_view input, size_t& pos) {
         move(value),
         {}
     };
-}
-
-ParseResult parse_value(string_view input, size_t& pos) {
-    if (input.empty() || pos >= input.size())
-        return {ParseStatus::Incomplete};
-    
-    switch (input[pos]) {
-        case '+':
-            return parse_simple_string(input, pos, RespType::SimpleString, '+');
-        case '-':
-            return parse_simple_string(input, pos, RespType::Error, '-');
-        case ':':
-            return parse_integer(input, pos);
-        case '$':
-            return parse_bulk_string(input, pos);
-        case '*':
-            return parse_array(input, pos);
-        default:
-            return {ParseStatus::Error};
-    }
 }
 
 }

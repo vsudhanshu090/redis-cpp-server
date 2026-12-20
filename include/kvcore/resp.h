@@ -54,7 +54,7 @@ struct ParseResult {
     string error;
 };
 
-constexpr size_t maxBulkLength = 512 * 1024 * 1024;
+constexpr int64_t maxBulkLength = 512 * 1024 * 1024;
 constexpr long long maxArrayLength = 1'000'000;
 
 ParseResult parse_command(string_view input);
