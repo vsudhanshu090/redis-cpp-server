@@ -34,18 +34,18 @@ void handle_client(const Fd& client) {
             if (result.status == ParseStatus::Incomplete)
                 break;
             if (result.status == ParseStatus::Error) {
-                write_error(output, "ERROR Protocol error");
+                write_error(output, "ERR Protocol error");
                 write_all(client, output);
-                break;
+                return;
             }
 
             vector<string> args;
             string error;
 
             if (!parse_command_args(result.value, args, error)) {
-                write_error(output, "ERROR Protocol error: " + error);
+                write_error(output, "ERR Protocol error: " + error);
                 write_all(client, output);
-                break;
+                return;
             }
 
             dispatch_command(args, output);

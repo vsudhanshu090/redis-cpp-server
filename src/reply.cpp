@@ -37,6 +37,10 @@ void write_bulk(string& out, string_view data) {
     out.append("\r\n");
 }
 
+void write_null(string& out) {
+    out.append("$-1\r\n");
+}
+
 void write_array_header(string& out, size_t count) {
     char buffer[64];
     auto [ptr, ec] = to_chars(buffer, buffer+sizeof(buffer), count);

@@ -59,13 +59,13 @@ void dispatch_command(const vector<string>& args, string& out) {
     }
     else if (command == "ECHO") {
         if (args.size() != 2) {
-            write_error(out, "ERROR wrong number of arguments for 'echo' command");
+            write_error(out, "ERR wrong number of arguments for 'echo' command");
             return;
         }
         write_bulk(out, args[1]);
     }
     else {
-        write_error(out, "ERROR unknown command");
+        write_error(out, "ERR unknown command '" + args[0] + "'");
     }
 }
 

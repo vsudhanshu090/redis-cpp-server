@@ -3,14 +3,6 @@
 #include <stdexcept>
 #include <string_view>
 
-/*
-Now, we have to turn the bytes received from a TCP connection into redis commands
-TCP guarentees ordered stream of bytes, but isn't responsible for message boundaries
-
-Now since the messages come in multiple reads, we need to store the previous bytes somewhere
-Thats where Buffer comes in
-*/
-
 namespace kv {
 
 void Buffer::append(const char* bytes, size_t len) {

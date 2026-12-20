@@ -3,38 +3,6 @@
 #include <charconv>
 #include <string>
 
-/*
-RESP = Resis serialization protocol
-It is the protocol redis uses to communicate between clients and servers
-"SET 101:username Sudhanshu" in RESP is:
-*3\r\n
-$3\r\n
-SET\r\n
-$12\r\n
-101:username\r\n
-$9\r\n
-Sudhanshu\r\n
-
-RESP2 has 5 fundamental types
-1. + Simple string
-+OK\r\n
-
-2. - Error
--ERR unknown command\r\n
-
-3. : Integer
-:1000\r\n
-
-4. $ Bulk string
-$5\r\nHello\r\n
-
-5. * Array
-*2\r\n$3\r\nGET\r\n$3\r\nkey\r\n
-
-\r = carriage return (CR)
-\n = line feed (LF)
-*/
-
 namespace {
 
 enum class LineStatus {
@@ -60,15 +28,6 @@ LineStatus read_line(string_view input, size_t pos, string_view& line, size_t& n
     return LineStatus::Found;
 }
 
-/* 
-stoll has drawbacks, throws itself and can parse "123abc" to 123
-
-errc{} means success
-errc::invalid_argument means no valid integer was found
-errc::result_out_of_range means the number is out of destination range (int64_t in our case)
-
-ptr is the pointer where parsing stops
-*/
 bool parse_int64(string_view input, int64_t& value){
     if (input.empty())
         return false;
