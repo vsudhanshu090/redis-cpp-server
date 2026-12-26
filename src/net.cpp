@@ -90,4 +90,13 @@ void set_nonblocking(const Fd& fd) {
     }
 }
 
+ssize_t write_some(const Fd& fd, string_view data) {
+    while(true) {
+        ssize_t n = ::send(fd.get(), data.data(), data.size(), MSG_NOSIGNAL);
+        if (n == -1 && errno == EINTR)
+            continue;
+        return n;
+    }
+}
+
 }

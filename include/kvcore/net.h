@@ -35,4 +35,7 @@ bool write_all(const Fd& fd, string_view data);
 // EVENT LOOP : Turns on O_NONBLOCK
 void set_nonblocking(const Fd& fd);
 
+// EVENT LOOP : Sends as much as the kernel will take right now
+ssize_t write_some(const Fd& fd, string_view data);
+
 }
