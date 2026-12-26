@@ -32,4 +32,7 @@ ssize_t read_some(const Fd& fd, char* buf, size_t cap);
 // Sends bytes, looping over partial writes. Returns false on error
 bool write_all(const Fd& fd, string_view data);
 
+// EVENT LOOP : Turns on O_NONBLOCK
+void set_nonblocking(const Fd& fd);
+
 }

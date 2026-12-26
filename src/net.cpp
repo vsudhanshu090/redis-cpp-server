@@ -3,6 +3,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <cerrno>
 #include <stdexcept>
@@ -77,6 +78,16 @@ bool write_all(const Fd& fd, string_view data) {
         sent += static_cast<size_t>(n);
     }
     return true;
+}
+
+void set_nonblocking(const Fd& fd) {
+    int flags = ::fcntl(fd.get(), F_GETFL, 0);
+    if (flags == -1) {
+        throw runtime_error("fcntl F_GETFL failed: " + string(strerror(errno)));
+    }
+    if (::fcntl(fd.get(), F_SETFL, flags | O_NONBLOCK) == -1) {
+        throw runtime_error("fcntl F_SETFL failed: " + string(strerror(errno)));
+    }
 }
 
 }
