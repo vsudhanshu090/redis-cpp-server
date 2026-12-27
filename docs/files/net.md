@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Four small functions that wrap the socket system calls, so the rest of the code never touches `sockaddr`,
+Small functions that wrap the socket system calls, so the rest of the code never touches `sockaddr`,
 `errno`, or retry loops.
 
 | Function | Returns | Failure behavior |
@@ -13,6 +13,8 @@ Four small functions that wrap the socket system calls, so the rest of the code 
 | `accept_client(listener)` | `Fd` of a connected client | Returns an invalid `Fd` |
 | `read_some(fd, buf, cap)` | Bytes read, `0` on EOF, `-1` on error | Retries on `EINTR` |
 | `write_all(fd, data)` | `true` when every byte was sent | Returns `false` on error, retries on `EINTR` |
+| `set_nonblocking(fd)` | Nothing | Throws `std::runtime_error` |
+| `write_some(fd, data)` | Bytes sent, `-1` on error | Retries on `EINTR` |
 
 ## Two kinds of socket
 
@@ -62,13 +64,24 @@ It reads *some* bytes, deliberately not "one message". See the byte-stream note 
 by however many bytes `send` accepted, until everything is sent. It passes `MSG_NOSIGNAL`, which turns "write to a
 closed peer" into an error return instead of a `SIGPIPE` signal that would kill the whole server.
 
+## Non-blocking sockets
+
+`set_nonblocking` reads the file status flags with `fcntl(F_GETFL)` and writes them back with `O_NONBLOCK` added. After
+that, `accept`, `read` and `send` never put the process to sleep. When there is nothing to do they return `-1` with
+`errno == EAGAIN` (or `EWOULDBLOCK`), which means "try later", not "broken".
+
+## `write_some`
+
+One `send` that reports how much the kernel took, which may be less than asked. The caller keeps the rest and waits for
+`EPOLLOUT`. The server uses this instead of `write_all`, which would treat `EAGAIN` as a failure.
+
 ## Gotchas
 
-- `accept` and `read` block, so only one client can be served at a time until Phase 2.
+- `write_all` is only for blocking sockets. The tests use it on the client side.
 - If `listen` fails, its error text currently says "bind failed" (a copy-paste slip in the message).
 - The function names `read_some` and `write_all` reflect their guarantees: "some" and "all".
 
 ## Testing
 
-Not unit tested; checked by hand with `nc localhost 6380` and `ss -ltn`. See the manual checks in
-[Phase 1](../phases/phase-1.md).
+`tests/net_test.cpp` covers `EAGAIN` and partial sends on a socket pair. Listening and accepting are covered through
+`tests/server_test.cpp`.
