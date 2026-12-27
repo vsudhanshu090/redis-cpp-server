@@ -142,6 +142,7 @@ void dispatch_command(const vector<string>& args, Keyspace& keyspace, string& ou
         if (name == command.command_name) {
             if (!arity_matches(command.arity, args.size())) {
                 write_wrong_arity(out, name);
+                return;
             }
             Context ctx{keyspace, out};
             command.handler(ctx, args);

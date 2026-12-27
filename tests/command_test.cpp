@@ -31,7 +31,7 @@ TEST(Command, PingWithArgumentEchoesIt) {
 }
 
 TEST(Command, PingWithTooManyArguments) {
-    EXPECT_EQ(run({"PING", "a", "b"}), "-ERR wrong number of arguments for 'ping' command\r\n");
+    EXPECT_EQ(run({"PING", "a", "b"}), "-ERR wrong number of arguments for 'PING' command\r\n");
 }
 
 TEST(Command, Echo) {
@@ -39,7 +39,7 @@ TEST(Command, Echo) {
 }
 
 TEST(Command, EchoWithoutArgument) {
-    EXPECT_EQ(run({"ECHO"}), "-ERR wrong number of arguments for 'echo' command\r\n");
+    EXPECT_EQ(run({"ECHO"}), "-ERR wrong number of arguments for 'ECHO' command\r\n");
 }
 
 TEST(Command, UnknownCommand) {
