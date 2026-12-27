@@ -1,50 +1,58 @@
-# `server`: one client's conversation
+# `server`: many clients on one thread
 
-**Files:** `include/kvcore/server.h`, `src/server.cpp` · **Uses:** everything else · **Used by:** [`main`](main.md)
+**Files:** `include/kvcore/server.h`, `src/server.cpp` · **Uses:** [`event_loop`](event_loop.md), [`net`](net.md),
+[`buffer`](buffer.md), [`resp`](resp.md), [`command`](command.md), [`reply`](reply.md) · **Used by:** [`main`](main.md)
 
 ## Purpose
 
-`handle_client(client)` runs the whole life of one connection: it reads bytes, parses commands, executes them, and
-writes the replies, until the client disconnects or breaks the protocol.
+`Server` owns the listening socket, the event loop and every client connection. `run()` waits for events and handles
+each one without ever blocking on a single client.
 
-## The loop
+## State
+
+| Type | Field | Meaning |
+| --- | --- | --- |
+| `Connection` | `fd` | The client socket. Destroying the connection closes it. |
+| | `in` | Bytes received and not yet parsed. |
+| | `out` | Replies not yet accepted by the kernel. |
+| | `closing` | Read no more. Close once `out` is empty. |
+| `Server` | `listener`, `loop` | The listening socket and epoll. |
+| | `connections` | Map from client fd to `Connection`. |
+
+## One event
 
 ```
-loop:
-    n = read_some(client)
-    n <= 0               -> stop (0 is a disconnect, negative is an error)
-    buffer.append(bytes)
-    output = ""
-    loop while buffer not empty:
-        result = parse_command(buffer.view())
-        Incomplete       -> leave the loop (wait for more bytes)
-        Error            -> reply "-ERR Protocol error", send, close the connection
-        Complete:
-            parse_command_args fails -> same as Error
-            dispatch_command(args, output)
-            buffer.consume(result.consumed)
-    if output not empty  -> write_all(client, output), stop if it fails
+listener ready -> accept until it fails, make each socket non-blocking, watch EPOLLIN
+
+client ready:
+    EPOLLERR                 -> close
+    EPOLLIN or EPOLLHUP      -> read once, parse and run every complete command into out
+    flush_output             -> send until out is empty or the kernel says EAGAIN
+    update_interest          -> EPOLLIN unless closing, EPOLLOUT if out has data
+    nothing to watch         -> close
 ```
+
+`read_input`, `flush_output` and `update_interest` return `false` when the connection must be closed now.
+`handle_event` is the only place that closes, so no function destroys the `Connection` it is still using.
 
 ## Why it is shaped this way
 
-- **Parse in a loop.** One read can hold several commands (pipelining), so keep parsing until the parser says
-  `Incomplete`.
-- **Consume only after `Complete`.** An incomplete command must stay in the buffer so the next read can finish it.
-- **One write per read.** All replies from this read are joined in `output` and sent once, which is far cheaper than
-  one system call per command.
-- **Close on protocol errors.** After garbage there is no way to find the next command boundary, so the server sends
-  the error and hangs up instead of guessing.
-- **A disconnect mid-command is harmless.** `read` returns `0`, the loop ends, and the half-parsed bytes go away with
-  the `Buffer` when the function returns.
-- **The caller owns the descriptor.** `handle_client` takes a `const Fd&`; [`main`](main.md) holds the `Fd`, so the
-  socket is closed when it goes out of scope after the call returns.
+- **One read per event.** A client that sends a lot cannot keep the loop to itself. Level-triggered epoll reports the
+  socket again if bytes remain.
+- **Send first, watch `EPOLLOUT` only when needed.** A socket is writable almost all the time, so watching it
+  permanently would wake the loop constantly.
+- **Stop watching `EPOLLIN` when closing.** After end of stream the socket stays "readable" forever, which would spin
+  the loop while replies are still being sent.
+- **Flush before closing.** A client may send commands and then shut down its sending side. It still gets its replies.
 
 ## Limits
 
-It handles one client at a time and blocks inside `read_some`. Phase 2 replaces the blocking loop with an event loop,
-reusing the same parser, buffer and command code.
+- `out` has no size cap, so a client that sends commands and never reads makes the server's memory grow.
+- Idle clients are never timed out.
+- If `accept` fails because the process is out of descriptors, the listener stays ready and the loop spins until one
+  is freed.
+- `run()` never returns. Stopping the process kills it without running destructors.
 
 ## Testing
 
-By hand (`redis-cli`, `nc`); see [Phase 1](../phases/phase-1.md). The pieces it calls are covered by unit tests.
+`tests/server_test.cpp` runs the server in a forked child and talks to it over real sockets.

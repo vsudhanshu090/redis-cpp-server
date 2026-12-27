@@ -6,10 +6,11 @@ phase, see [`docs/phases`](../phases/README.md).
 | File | Phase | One-line summary |
 | --- | --- | --- |
 | [`fd`](fd.md) | 1 | RAII owner of a file descriptor |
-| [`net`](net.md) | 1 | Listening socket, accept, read and write helpers |
+| [`net`](net.md) | 1 | Socket helpers: listen, accept, read, write, non-blocking |
 | [`buffer`](buffer.md) | 1 | Per-connection input bytes |
 | [`resp`](resp.md) | 1 | RESP2 parser |
 | [`reply`](reply.md) | 1 | RESP reply writers |
 | [`command`](command.md) | 1 | Command extraction and dispatch (`PING`, `ECHO`) |
-| [`server`](server.md) | 1 | The per-client read, parse, reply loop |
+| [`event_loop`](event_loop.md) | 2 | `epoll` wrapper |
+| [`server`](server.md) | 2 | Connections, and the read, parse, reply cycle |
 | [`main`](main.md) | 1 | Program entry point |
