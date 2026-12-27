@@ -3,6 +3,7 @@
 #include "kvcore/fd.h"
 #include "kvcore/event_loop.h"
 #include "kvcore/buffer.h"
+#include "kvcore/keyspace.h"
 
 #include <cstdint>
 #include <unordered_map>
@@ -23,6 +24,7 @@ class Server {
 private:
     Fd listener;
     EventLoop loop;
+    Keyspace keyspace;
     unordered_map<int, Connection> connections;     // [client_fd , Connection]
     
     void accept_clients();

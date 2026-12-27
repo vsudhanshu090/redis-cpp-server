@@ -98,7 +98,7 @@ void Server::process_input(Connection& conn) {
             break;
         }
 
-        dispatch_command(args, output);
+        dispatch_command(args, keyspace, output);
         conn.in.consume(result.consumed);        
     }
     conn.out.append(output.data(), output.size());

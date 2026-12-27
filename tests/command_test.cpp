@@ -10,8 +10,9 @@ using namespace std;
 namespace {
 
 string run(const vector<string>& args) {
+    kv::Keyspace keyspace;
     string out;
-    kv::dispatch_command(args, out);
+    kv::dispatch_command(args, keyspace, out);
     return out;
 }
 
