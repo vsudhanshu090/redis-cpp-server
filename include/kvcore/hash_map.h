@@ -113,10 +113,8 @@ private:
             bucket_count--;
 
             // Everything has moved, free the old table
-            if (rehash_index == old_buckets.size()) {
-                vector<Node*> empty_vector;
-                old_buckets = empty_vector;
-            }
+            if (rehash_index == old_buckets.size()) 
+                old_buckets = vector<Node*>();
         }
     }
 
@@ -162,8 +160,10 @@ public:
 
     bool erase(const K& key) {
         rehash_step(2);
-        if (erase_from(buckets, key) || erase_from(old_buckets, key))
+        if (erase_from(buckets, key) || erase_from(old_buckets, key)) {
+            count--;
             return true;
+        }
         return false;
     }
 
