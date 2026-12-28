@@ -37,6 +37,13 @@ client ready:
 `read_input`, `flush_output` and `update_interest` return `false` when the connection must be closed now.
 `handle_event` is the only place that closes, so no function destroys the `Connection` it is still using.
 
+## Using idle time
+
+`run()` normally sleeps in `epoll_wait` until something happens. While the keyspace is
+[rehashing](hash_map.md) it passes a timeout of 0, so the call returns at once. If no event came, it moves buckets for
+at most 1 ms and checks for events again. The limit matters because a client that arrives during that time has to wait.
+When the rehash is finished the loop goes back to sleeping, so an idle server uses no CPU.
+
 ## Why it is shaped this way
 
 - **One read per event.** A client that sends a lot cannot keep the loop to itself. Level-triggered epoll reports the

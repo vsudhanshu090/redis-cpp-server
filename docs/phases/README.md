@@ -8,3 +8,4 @@ purpose. For a single source file, see [`docs/files`](../files/README.md).
 | [Phase 1](phase-1.md) | TCP server and RESP parser | Done |
 | [Phase 2](phase-2.md) | Event loop | Done |
 | [Phase 3](phase-3.md) | Keyspace and commands | Done |
+| [Phase 4](phase-4.md) | Hash table | Done |

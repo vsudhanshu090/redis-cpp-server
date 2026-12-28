@@ -20,7 +20,16 @@ Server::Server(uint16_t port) : listener(create_listener(port)) {
 
 void Server::run() {
     while(true) {
-        for (const Event& event : loop.wait(-1)) {
+        // Dont sleep while there are still buckets to move
+        int timeout_ms = -1;
+        if (keyspace.is_rehashing())
+            timeout_ms = 0;
+
+        vector<Event> events = loop.wait(timeout_ms);
+        if (events.empty())
+            keyspace.rehash_when_idle();
+        
+        for (const Event& event : events) {
             if (event.fd == listener.get())
                 accept_clients();
             else

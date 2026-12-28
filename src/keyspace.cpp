@@ -1,15 +1,11 @@
 #include "kvcore/keyspace.h"
 
-#include <utility>
+#include <chrono>
 
 namespace kv {
 
 string* Keyspace::get(const string& key) {
-    auto it = db.find(key);
-    if (it == db.end()) {
-        return nullptr;
-    }
-    return &it->second;
+    return db.find(key);
 }
 
 void Keyspace::set(const string& key, string value) {
@@ -17,7 +13,7 @@ void Keyspace::set(const string& key, string value) {
 }
 
 bool Keyspace::erase(const string& key) {
-    return db.erase(key) == 1;
+    return db.erase(key);
 }
 
 bool Keyspace::contains(const string& key) const {
@@ -26,6 +22,14 @@ bool Keyspace::contains(const string& key) const {
 
 size_t Keyspace::size() const {
     return db.size();
+}
+
+bool Keyspace::is_rehashing() const {
+    return db.is_rehashing();
+}
+
+void Keyspace::rehash_when_idle() {
+    db.rehash_for(chrono::milliseconds(1));
 }
 
 void Keyspace::clear() {

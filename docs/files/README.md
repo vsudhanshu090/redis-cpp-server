@@ -12,6 +12,7 @@ phase, see [`docs/phases`](../phases/README.md).
 | [`reply`](reply.md) | 1 | RESP reply writers |
 | [`command`](command.md) | 1, 3 | Command table, dispatch and handlers |
 | [`keyspace`](keyspace.md) | 3 | The stored keys and values |
+| [`hash_map`](hash_map.md) | 4 | Hash table that grows a few buckets at a time |
 | [`event_loop`](event_loop.md) | 2 | `epoll` wrapper |
 | [`server`](server.md) | 2 | Connections, and the read, parse, reply cycle |
 | [`main`](main.md) | 1 | Program entry point |

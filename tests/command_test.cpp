@@ -91,6 +91,7 @@ TEST(Command, DbsizeAndFlushall) {
     EXPECT_EQ(run_all({{"SET", "a", "1"}, {"SET", "b", "2"}, {"DBSIZE"}}), ":2\r\n");
     EXPECT_EQ(run_all({{"SET", "a", "1"}, {"FLUSHALL"}}), "+OK\r\n");
     EXPECT_EQ(run_all({{"SET", "a", "1"}, {"FLUSHALL"}, {"DBSIZE"}}), ":0\r\n");
+    EXPECT_EQ(run_all({{"SET", "a", "1"}, {"DEL", "a"}, {"DBSIZE"}}), ":0\r\n");
 }
 
 TEST(Command, CommandReturnsEmptyArray) {
