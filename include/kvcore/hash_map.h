@@ -23,18 +23,24 @@ private:
         Node* next;
     };
 
-    vector<Node*> buckets;
-    size_t count = 0;
+    vector<Node*> buckets;          // current table, all new keys go here
+    vector<Node*> old_buckets;      // table being incrementally rehashed, has 0 buckets when rehash is not running
+    
+    size_t rehash_index = 0;        // next bucket of old_buckets to move
+    size_t count = 0;               // number of keys in both tables together
 
     static size_t bucket_index(const K& key, size_t bucket_count) {
         return hash<K>{}(key) & (bucket_count - 1);         // equivalent to (hash % bucket_count) as we are using powers of 2
     }
 
-    // Finds the node for a key in the hashmap
-    Node* find_node(const K& key) const {
-        size_t index = bucket_index(key, buckets.size());
-        Node* node = buckets[index];
-        while(node != nullptr) {
+    // Finds the node for a key in one table
+    static Node* find_in(const vector<Node*>& table, const K& key) {
+        if (table.empty())
+            return nullptr;
+        
+        size_t index = bucket_index(key, table.size());
+        Node* node = table[index];
+        while (node != nullptr) {
             if (node->key == key)
                 return node;
             node = node->next;
@@ -42,28 +48,86 @@ private:
         return nullptr;
     }
 
-    // Rehash - Doubles the buckets and moves every node to its new bucket
-    void grow() {
-        vector<Node*> bigger(buckets.size()*2, nullptr);
-        for (Node* node : buckets) {
+    // Finds the node for a key in the hashmap - during rehash it could be in either table
+    Node* find_node(const K& key) const {
+        Node* node = find_in(buckets, key);
+        if (node == nullptr)
+            node = find_in(old_buckets, key);
+        return node;
+    }
+
+    // Removes the key from one table, returns true if it was there
+    static bool erase_from(vector<Node*>& table, const K& key) {
+        if (table.empty())
+            return false;
+        
+        size_t index = bucket_index(key, table.size());
+        Node* cur = table[index];
+        Node* prev = nullptr;
+        while (cur != nullptr) {
+            if (cur->key == key) {
+                if (prev == nullptr)
+                    table[index] = cur->next;
+                else
+                    prev->next = cur->next;
+                delete cur;
+                return true;
+            }
+            prev = cur;
+            cur = cur->next;
+        }
+        return false;
+    }
+
+    // Deletes all the nodes from the given table
+    static void delete_nodes(vector<Node*>& table) {
+        for (Node* node : table) {
             while (node != nullptr) {
                 Node* next = node->next;
-                size_t index = bucket_index(node->key, bigger.size());
-                node->next = bigger[index];
-                bigger[index] = node;
+                delete node;
                 node = next;
             }
         }
-        buckets = move(bigger);
+    }
+
+    // Starts a rehash - moves all the elements to old_buckets and buckets start from new and [K,V] are transferred incrementally
+    void start_rehash(size_t new_size) {
+        old_buckets = move(buckets);
+        buckets.assign(new_size, nullptr);
+        rehash_index = 0;
+    }
+
+    // Moves bucket_count buckets from the old table to the current one
+    void rehash_step(size_t bucket_count) {
+        while (is_rehashing() && bucket_count>0) {
+            Node* node = old_buckets[rehash_index];
+            while (node != nullptr) {
+                Node* next = node->next;
+                size_t index = bucket_index(node->key, buckets.size());
+                node->next = buckets[index];
+                buckets[index] = node;
+                node = next;
+            }
+            old_buckets[rehash_index] = nullptr;
+            rehash_index++;
+            bucket_count--;
+
+            // Everything has moved, free the old table
+            if (rehash_index == old_buckets.size()) {
+                vector<Node*> empty_vector;
+                old_buckets = empty_vector;
+            }
+        }
     }
 
 public:
-    explicit HashMap() : buckets(16, nullptr), count(0) {}
+    explicit HashMap() : buckets(16, nullptr) {}
 
     HashMap(const HashMap&) = delete;
     HashMap& operator=(const HashMap&) = delete;
 
     V* find(const K& key) {
+        rehash_step(2);
         Node* node = find_node(key);
         if (node == nullptr)
             return nullptr;
@@ -74,7 +138,12 @@ public:
         return find_node(key) != nullptr;
     }
 
+    bool is_rehashing() const {
+        return old_buckets.empty() == false;
+    }
+
     void insert_or_assign(const K& key, V value) {
+        rehash_step(2);
         Node* node = find_node(key);
         if (node != nullptr) {
             node->value = move(value);
@@ -83,8 +152,8 @@ public:
 
         // Load factor = 0.75, rehash when it exceeds that
         // Load factor = (number of elements) / (number of buckets)
-        if (count > 0.75 * buckets.size()) 
-            grow();
+        if (is_rehashing()==false && count > 0.75 * buckets.size()) 
+            start_rehash(buckets.size()*2);
         
         size_t index = bucket_index(key, buckets.size());
         buckets[index] = new Node{key, move(value), buckets[index]};
@@ -92,22 +161,9 @@ public:
     }
 
     bool erase(const K& key) {
-        size_t index = bucket_index(key, buckets.size());
-        Node* cur = buckets[index];
-        Node* prev = nullptr;
-        while (cur != nullptr) {
-            if (cur->key == key) {
-                if (prev == nullptr)
-                    buckets[index] = cur->next;
-                else
-                    prev->next = cur->next;
-                delete cur;
-                count--;
-                return true;
-            }
-            prev = cur;
-            cur = cur->next;
-        }
+        rehash_step(2);
+        if (erase_from(buckets, key) || erase_from(old_buckets, key))
+            return true;
         return false;
     }
 
@@ -118,14 +174,10 @@ public:
 
     // Deletes every node and goes back to 16 empty buckets (default)
     void clear() {
-        for (Node* node : buckets) {
-            while (node != nullptr) {
-                Node* next = node->next;
-                delete node;
-                node = next;
-            }
-        }
+        delete_nodes(buckets);
+        delete_nodes(old_buckets);
         buckets.assign(16, nullptr);
+        old_buckets = vector<Node*>();
         count = 0;
     }
 
