@@ -167,6 +167,22 @@ TEST(Server, LargeReplyArrivesWhole) {
     EXPECT_EQ(receive(client, bulk.size()), bulk);
 }
 
+TEST(Server, ClientsShareOneKeyspace) {
+    ServerProcess server(17108);
+    kv::Fd writer = server.connect();
+    kv::Fd reader = server.connect();
+    ASSERT_TRUE(writer.valid());
+    ASSERT_TRUE(reader.valid());
+
+    const std::string ok = "+OK\r\n";
+    ASSERT_TRUE(kv::write_all(writer, "*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$2\r\nhi\r\n"));
+    ASSERT_EQ(receive(writer, ok.size()), ok);
+
+    const std::string value = "$2\r\nhi\r\n";
+    ASSERT_TRUE(kv::write_all(reader, "*2\r\n$3\r\nGET\r\n$1\r\nk\r\n"));
+    EXPECT_EQ(receive(reader, value.size()), value);
+}
+
 TEST(Server, SurvivesClientLeavingMidCommand) {
     ServerProcess server(17107);
     {

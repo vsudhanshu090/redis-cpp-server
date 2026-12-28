@@ -1,7 +1,8 @@
 # `server`: many clients on one thread
 
 **Files:** `include/kvcore/server.h`, `src/server.cpp` · **Uses:** [`event_loop`](event_loop.md), [`net`](net.md),
-[`buffer`](buffer.md), [`resp`](resp.md), [`command`](command.md), [`reply`](reply.md) · **Used by:** [`main`](main.md)
+[`buffer`](buffer.md), [`resp`](resp.md), [`command`](command.md), [`reply`](reply.md),
+[`keyspace`](keyspace.md) · **Used by:** [`main`](main.md)
 
 ## Purpose
 
@@ -17,6 +18,7 @@ each one without ever blocking on a single client.
 | | `out` | Replies not yet accepted by the kernel. |
 | | `closing` | Read no more. Close once `out` is empty. |
 | `Server` | `listener`, `loop` | The listening socket and epoll. |
+| | `keyspace` | The stored data, shared by every client. |
 | | `connections` | Map from client fd to `Connection`. |
 
 ## One event

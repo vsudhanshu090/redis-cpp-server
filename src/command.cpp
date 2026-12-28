@@ -2,6 +2,8 @@
 #include "kvcore/reply.h"
 
 #include <algorithm>
+#include <cctype>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -17,6 +19,93 @@ string to_upper(string command) {
         }
     );
     return command;
+}
+
+void write_wrong_arity(string& out, const string& name) {
+    kv::write_error(out, "ERR wrong number of arguments for '" + name + "' command");
+}
+
+void ping_command(kv::Context& ctx, const vector<string>& args) {
+    if (args.size() > 2) {
+        write_wrong_arity(ctx.out, "PING");
+        return;
+    }
+    if (args.size() == 2) {
+        kv::write_bulk(ctx.out, args[1]);
+        return;
+    }
+    kv::write_simple(ctx.out, "PONG");
+}
+
+void echo_command(kv::Context& ctx, const vector<string>& args) {
+    if (args.size() != 2) {
+        write_wrong_arity(ctx.out, "ECHO");
+        return;
+    }
+    kv::write_bulk(ctx.out, args[1]);
+}
+
+void get_command(kv::Context& ctx, const vector<string>& args) {
+    const string* value = ctx.keyspace.get(args[1]);
+    if (value == nullptr) {
+        kv::write_null(ctx.out);
+        return;
+    }
+    kv::write_bulk(ctx.out, *value);
+}
+
+void set_command(kv::Context& ctx, const vector<string>& args) {
+    ctx.keyspace.set(args[1], args[2]);
+    kv::write_simple(ctx.out, "OK");
+}
+
+void del_command(kv::Context& ctx, const vector<string>& args) {
+    int64_t removed = 0;
+    for (size_t i=1;i<args.size();i++) {
+        if (ctx.keyspace.erase(args[i]))
+            removed++;
+    }
+    kv::write_integer(ctx.out, removed);
+}
+
+void exists_command(kv::Context& ctx, const vector<string>& args) {
+    int64_t found = 0;
+    for (size_t i=1;i<args.size();i++) {
+        if (ctx.keyspace.contains(args[i]))
+            found++;
+    }
+    kv::write_integer(ctx.out, found);
+}
+
+void dbsize_command(kv::Context& ctx, const vector<string>&) {
+    kv::write_integer(ctx.out, static_cast<int64_t>(ctx.keyspace.size()));
+}
+
+void flushall_command(kv::Context& ctx, const vector<string>&) {
+    ctx.keyspace.clear();
+    kv::write_simple(ctx.out, "OK");
+}
+
+void command_command(kv::Context& ctx, const vector<string>&) {
+    kv::write_array_header(ctx.out, 0);
+}
+
+vector<kv::Command> commands = {
+    {"PING", ping_command, -1, false},
+    {"GET", get_command, 2, false},
+    {"SET", set_command, 3, true},
+    {"DEL", del_command, -2, true},
+    {"EXISTS", exists_command, -2, false},
+    {"ECHO", echo_command, 2, false},
+    {"DBSIZE", dbsize_command, 1, false},
+    {"FLUSHALL", flushall_command, 1, true},
+    {"COMMAND", command_command, -1, false}
+};
+
+bool arity_matches(int expected, size_t actual) {
+    if (expected >= 0)
+        return static_cast<size_t>(expected) == actual;
+    return actual >= static_cast<size_t>(-expected);
 }
 
 }
@@ -47,26 +136,20 @@ bool parse_command_args(const RespValue& value, vector<string>& args, string& er
     return true;
 }
 
-void dispatch_command(const vector<string>& args, string& out) {
-    string command = to_upper(args[0]);
-    if (command == "PING") {
-        if (args.size() == 1)
-            write_simple(out, "PONG");
-        else if (args.size() == 2) 
-            write_bulk(out, args[1]);
-        else
-            write_error(out, "ERR wrong number of arguments for 'ping' command");
-    }
-    else if (command == "ECHO") {
-        if (args.size() != 2) {
-            write_error(out, "ERR wrong number of arguments for 'echo' command");
+void dispatch_command(const vector<string>& args, Keyspace& keyspace, string& out) {
+    string name = to_upper(args[0]);
+    for (Command& command : commands) {
+        if (name == command.command_name) {
+            if (!arity_matches(command.arity, args.size())) {
+                write_wrong_arity(out, name);
+                return;
+            }
+            Context ctx{keyspace, out};
+            command.handler(ctx, args);
             return;
         }
-        write_bulk(out, args[1]);
     }
-    else {
-        write_error(out, "ERR unknown command '" + args[0] + "'");
-    }
+    write_error(out, "ERR unknown command '" + args[0] + "'");
 }
 
 }
