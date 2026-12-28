@@ -1,8 +1,9 @@
 #pragma once
 
+#include "kvcore/hash_map.h"
+
 #include <cstddef>
 #include <string>
-#include <unordered_map>
 
 using namespace std;
 
@@ -11,7 +12,7 @@ namespace kv {
 // All keys and values stored on the server
 class Keyspace {
 private:
-    unordered_map<string, string> db;
+    HashMap<string, string> db;
 
 public:
     // Pointer to the value, or nullptr if the key is missing
