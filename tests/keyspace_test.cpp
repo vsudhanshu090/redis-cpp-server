@@ -41,6 +41,7 @@ TEST(Keyspace, EraseReportsWhetherTheKeyExisted) {
     keyspace.set("name", "redis");
     EXPECT_TRUE(keyspace.erase("name"));
     EXPECT_FALSE(keyspace.erase("name"));
+    EXPECT_EQ(keyspace.size(), 0u);
     EXPECT_EQ(keyspace.get("name"), nullptr);
 }
 

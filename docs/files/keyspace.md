@@ -1,6 +1,7 @@
 # `keyspace`: the stored keys and values
 
-**Files:** `include/kvcore/keyspace.h`, `src/keyspace.cpp` · **Used by:** [`command`](command.md), [`server`](server.md)
+**Files:** `include/kvcore/keyspace.h`, `src/keyspace.cpp` · **Uses:** [`hash_map`](hash_map.md) ·
+**Used by:** [`command`](command.md), [`server`](server.md)
 
 ## Purpose
 
@@ -16,11 +17,13 @@ the rest of the server.
 | `erase(key)` | `true` if the key existed |
 | `contains(key)` | Whether the key exists |
 | `size()` | Number of keys |
+| `is_rehashing()` | `true` while the table is still moving keys |
+| `rehash_when_idle()` | Continues that move for at most 1 ms |
 | `clear()` | Removes everything |
 
 ## How it works
 
-The data is an `unordered_map<string, string>` called `db`, so each operation takes constant time on average.
+The data is a [`HashMap<string, string>`](hash_map.md) called `db`, so each operation takes constant time on average.
 
 - **`get` returns a pointer** because a missing key and an empty value are different answers. `GET` replies `$-1` for
   the first and `$0` for the second.
@@ -34,4 +37,4 @@ store it.
 
 ## Tests (`tests/keyspace_test.cpp`)
 
-Empty keyspace, set and get, overwrite, empty value, erase twice, clear.
+Empty keyspace, set and get, overwrite, empty value, erase twice, size after an erase, clear.
