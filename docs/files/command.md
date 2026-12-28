@@ -1,18 +1,24 @@
 # `command`: from parsed value to reply
 
-**Files:** `include/kvcore/command.h`, `src/command.cpp` · **Uses:** [`resp`](resp.md), [`reply`](reply.md) · **Used by:** [`server`](server.md)
+**Files:** `include/kvcore/command.h`, `src/command.cpp` · **Uses:** [`resp`](resp.md), [`reply`](reply.md),
+[`keyspace`](keyspace.md) · **Used by:** [`server`](server.md)
 
 ## Purpose
 
-Two jobs: check that a parsed value is a valid command, and run it. Phase 3 grows this file into the full command
-table, so it is deliberately small and tidy now.
+Three jobs: check that a parsed value is a valid command, find it in the command table, and run its handler.
 
 ## API
 
 ```cpp
 bool parse_command_args(const RespValue& value, vector<string>& args, string& error);
-void dispatch_command(const vector<string>& args, string& out);
+void dispatch_command(const vector<string>& args, Keyspace& keyspace, string& out);
 ```
+
+| Type | Meaning |
+| --- | --- |
+| `Context` | What a handler may touch: the keyspace and the reply string `out` |
+| `Handler` | Pointer to a function taking a `Context&` and the arguments |
+| `Command` | One table row: name, handler, arity, `is_write` |
 
 ## `parse_command_args`
 
@@ -29,26 +35,50 @@ why `dispatch_command` can read `args[0]` without checking.
 
 ## `dispatch_command`
 
-The name is upper-cased first, so `ping`, `Ping` and `PING` are the same command. The conversion goes through
-`static_cast<unsigned char>` before `toupper`, because passing a negative `char` to `toupper` is undefined behavior.
+1. Upper-case the name, so `get`, `Get` and `GET` are the same command. Keys keep their case.
+2. Look for the name in `commands`, one row at a time.
+3. Check the arity. On a mismatch, write the error and **return**. Handlers read `args[1]` and `args[2]` without
+   checking, so running one after a failed check would read past the end of the vector.
+4. Call the handler.
 
-| Command | Arguments | Reply |
+### Arity
+
+Arity counts the command name too. A positive number is exact and a negative number is a minimum.
+
+| Arity | Meaning | Example |
 | --- | --- | --- |
-| `PING` | none | `+PONG` |
-| `PING` | one | the argument as a bulk string |
-| `PING` | more | `-ERR wrong number of arguments for 'ping' command` |
-| `ECHO` | exactly one | the argument as a bulk string |
-| `ECHO` | any other count | `-ERR wrong number of arguments for 'echo' command` |
-| anything else | any | `-ERR unknown command '<name as sent>'` |
+| `2` | exactly 2 | `GET key` |
+| `-2` | 2 or more | `DEL key [key ...]` |
+| `-1` | anything | `PING`, which checks its own upper limit |
 
-## Why it looks like this
+## Commands
 
-The reply goes into an `out` string supplied by the caller instead of being returned or sent. That lets
-[`server`](server.md) collect all replies from one read and send them with a single write.
+| Command | Arity | Reply |
+| --- | --- | --- |
+| `PING [message]` | -1 | `+PONG`, or the message as a bulk string |
+| `ECHO message` | 2 | the message as a bulk string |
+| `GET key` | 2 | the value, or null if the key is missing |
+| `SET key value` | 3 | `+OK` |
+| `DEL key [key ...]` | -2 | how many keys were removed |
+| `EXISTS key [key ...]` | -2 | how many of the names exist, counting repeats |
+| `DBSIZE` | 1 | number of keys |
+| `FLUSHALL` | 1 | `+OK` |
+| `COMMAND` | -1 | an empty array, which is enough for `redis-cli` to start |
+
+`EXISTS a a` returns 2 because it only looks. `DEL a a` returns 1 because the key is gone by the second time.
+
+## Adding a command
+
+Write the handler and add one row to `commands`. Nothing else changes.
+
+## Differences from Redis
+
+- Arity errors print the command name in upper case. Redis prints it in lower case.
+- The unknown command error does not list the arguments that were sent.
 
 ## Tests (`tests/command_test.cpp`)
 
-- `PING`, `ping`, `PING hi`, `PING a b`
-- `ECHO hey`, `ECHO` with no argument
-- unknown command, including the name in the message
-- `parse_command_args` accepts an array of bulk strings, rejects a non-array, rejects a non-bulk element
+- each command's normal reply
+- missing key, empty value, overwriting, case-sensitive keys
+- a wrong argument count produces the error and nothing else
+- `parse_command_args` accepts an array of bulk strings and rejects anything else
