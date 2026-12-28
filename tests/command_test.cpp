@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
-#include <kvcore/command.h>
-#include <kvcore/resp.h>
+#include <kvcore/commands/command.h>
+#include <kvcore/protocol/resp.h>
 
 #include <string>
 #include <vector>

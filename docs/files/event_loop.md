@@ -1,6 +1,6 @@
 # `event_loop`: waiting on many descriptors
 
-**Files:** `include/kvcore/event_loop.h`, `src/event_loop.cpp` · **Uses:** [`fd`](fd.md) · **Used by:** [`server`](server.md)
+**Files:** `include/kvcore/net/event_loop.h`, `src/net/event_loop.cpp` · **Uses:** [`fd`](fd.md) · **Used by:** [`server`](server.md)
 
 ## Purpose
 

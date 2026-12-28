@@ -1,9 +1,9 @@
 #pragma once 
 
-#include "kvcore/fd.h"
-#include "kvcore/event_loop.h"
-#include "kvcore/buffer.h"
-#include "kvcore/keyspace.h"
+#include "kvcore/net/fd.h"
+#include "kvcore/net/event_loop.h"
+#include "kvcore/net/buffer.h"
+#include "kvcore/storage/keyspace.h"
 
 #include <cstdint>
 #include <unordered_map>

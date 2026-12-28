@@ -1,6 +1,6 @@
 #include <iostream>
-#include "kvcore/server.h"
-#include "kvcore/net.h"
+#include "kvcore/server/server.h"
+#include "kvcore/net/net.h"
 
 #include <csignal>
 

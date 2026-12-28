@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include <kvcore/keyspace.h>
+#include <kvcore/storage/keyspace.h>
 
 #include <string>
 

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
-#include <kvcore/event_loop.h>
-#include <kvcore/fd.h>
+#include <kvcore/net/event_loop.h>
+#include <kvcore/net/fd.h>
 
 #include <unistd.h>
 

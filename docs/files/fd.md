@@ -1,6 +1,6 @@
 # `fd`: owning a file descriptor
 
-**Files:** `include/kvcore/fd.h`, `src/fd.cpp` · **Used by:** [`net`](net.md), [`server`](server.md), [`main`](main.md)
+**Files:** `include/kvcore/net/fd.h`, `src/net/fd.cpp` · **Used by:** [`net`](net.md), [`server`](server.md), [`main`](main.md)
 
 ## Purpose
 

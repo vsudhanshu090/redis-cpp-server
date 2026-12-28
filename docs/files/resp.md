@@ -1,6 +1,6 @@
 # `resp`: parsing RESP2
 
-**Files:** `include/kvcore/resp.h`, `src/resp.cpp` · **Used by:** [`server`](server.md), [`command`](command.md)
+**Files:** `include/kvcore/protocol/resp.h`, `src/protocol/resp.cpp` · **Used by:** [`server`](server.md), [`command`](command.md)
 
 ## Purpose
 

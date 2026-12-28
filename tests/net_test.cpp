@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
-#include <kvcore/fd.h>
-#include <kvcore/net.h>
+#include <kvcore/net/fd.h>
+#include <kvcore/net/net.h>
 
 #include <cerrno>
 #include <string>

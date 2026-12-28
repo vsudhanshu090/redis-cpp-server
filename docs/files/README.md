@@ -3,6 +3,18 @@
 One document per source file: what it is for, its API, how it works, and the gotchas. For the bigger picture of a
 phase, see [`docs/phases`](../phases/README.md).
 
+The code is split into one folder per layer, with the same folders in `include/kvcore/` and `src/`:
+
+| Folder | Files | Job |
+| --- | --- | --- |
+| `net/` | `fd`, `net`, `event_loop`, `buffer` | Sockets, `epoll` and raw bytes |
+| `protocol/` | `resp`, `reply` | Turning bytes into commands, and results into bytes |
+| `storage/` | `hash_map`, `keyspace` | Where the keys and values live |
+| `commands/` | `command` | What each command does. Uses `protocol` and `storage` |
+| `server/` | `server` | Connects all the layers. `main.cpp` stays directly in `src/` |
+
+`net`, `protocol` and `storage` do not include each other, so each one can be read and tested alone.
+
 | File | Phase | One-line summary |
 | --- | --- | --- |
 | [`fd`](fd.md) | 1 | RAII owner of a file descriptor |

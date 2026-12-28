@@ -1,6 +1,6 @@
 # `hash_map`: a hash table that grows a little at a time
 
-**Files:** `include/kvcore/hash_map.h` (a template, so there is no `.cpp`) · **Used by:** [`keyspace`](keyspace.md)
+**Files:** `include/kvcore/storage/hash_map.h` (a template, so there is no `.cpp`) · **Used by:** [`keyspace`](keyspace.md)
 
 ## Purpose
 

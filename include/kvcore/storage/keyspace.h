@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kvcore/hash_map.h"
+#include "kvcore/storage/hash_map.h"
 
 #include <cstddef>
 #include <string>

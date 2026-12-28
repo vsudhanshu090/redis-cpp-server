@@ -1,6 +1,6 @@
 # `command`: from parsed value to reply
 
-**Files:** `include/kvcore/command.h`, `src/command.cpp` · **Uses:** [`resp`](resp.md), [`reply`](reply.md),
+**Files:** `include/kvcore/commands/command.h`, `src/commands/command.cpp` · **Uses:** [`resp`](resp.md), [`reply`](reply.md),
 [`keyspace`](keyspace.md) · **Used by:** [`server`](server.md)
 
 ## Purpose

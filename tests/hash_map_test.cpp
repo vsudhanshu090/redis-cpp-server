@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include <kvcore/hash_map.h>
+#include <kvcore/storage/hash_map.h>
 
 #include <chrono>
 #include <random>

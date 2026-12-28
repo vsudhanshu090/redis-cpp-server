@@ -1,7 +1,7 @@
 #pragma once
 
-#include "kvcore/keyspace.h"
-#include "kvcore/resp.h"
+#include "kvcore/storage/keyspace.h"
+#include "kvcore/protocol/resp.h"
 
 #include <string>
 #include <vector>

@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
-#include <kvcore/fd.h>
-#include <kvcore/net.h>
-#include <kvcore/server.h>
+#include <kvcore/net/fd.h>
+#include <kvcore/net/net.h>
+#include <kvcore/server/server.h>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>

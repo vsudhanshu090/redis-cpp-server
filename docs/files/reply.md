@@ -1,6 +1,6 @@
 # `reply`: writing RESP replies
 
-**Files:** `include/kvcore/reply.h`, `src/reply.cpp` · **Used by:** [`command`](command.md), [`server`](server.md)
+**Files:** `include/kvcore/protocol/reply.h`, `src/protocol/reply.cpp` · **Used by:** [`command`](command.md), [`server`](server.md)
 
 ## Purpose
 

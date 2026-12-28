@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include <kvcore/resp.h>
+#include <kvcore/protocol/resp.h>
 
 #include <string>
 #include <string_view>

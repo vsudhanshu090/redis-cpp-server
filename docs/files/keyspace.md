@@ -1,6 +1,6 @@
 # `keyspace`: the stored keys and values
 
-**Files:** `include/kvcore/keyspace.h`, `src/keyspace.cpp` · **Uses:** [`hash_map`](hash_map.md) ·
+**Files:** `include/kvcore/storage/keyspace.h`, `src/storage/keyspace.cpp` · **Uses:** [`hash_map`](hash_map.md) ·
 **Used by:** [`command`](command.md), [`server`](server.md)
 
 ## Purpose

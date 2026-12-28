@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include <kvcore/buffer.h>
+#include <kvcore/net/buffer.h>
 
 #include <string>
 

@@ -1,5 +1,5 @@
-#include "kvcore/command.h"
-#include "kvcore/reply.h"
+#include "kvcore/commands/command.h"
+#include "kvcore/protocol/reply.h"
 
 #include <algorithm>
 #include <cctype>

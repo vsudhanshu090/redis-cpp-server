@@ -1,6 +1,6 @@
 # `buffer`: input bytes for one connection
 
-**Files:** `include/kvcore/buffer.h`, `src/buffer.cpp` · **Used by:** [`server`](server.md), [`resp`](resp.md) (via `view()`)
+**Files:** `include/kvcore/net/buffer.h`, `src/net/buffer.cpp` · **Used by:** [`server`](server.md), [`resp`](resp.md) (via `view()`)
 
 ## Purpose
 

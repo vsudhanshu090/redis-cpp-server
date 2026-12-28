@@ -1,6 +1,6 @@
 # `net`: sockets
 
-**Files:** `include/kvcore/net.h`, `src/net.cpp` · **Uses:** [`fd`](fd.md) · **Used by:** [`server`](server.md), [`main`](main.md)
+**Files:** `include/kvcore/net/net.h`, `src/net/net.cpp` · **Uses:** [`fd`](fd.md) · **Used by:** [`server`](server.md), [`main`](main.md)
 
 ## Purpose
 

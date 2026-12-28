@@ -1,9 +1,9 @@
-#include "kvcore/server.h"
-#include "kvcore/buffer.h"
-#include "kvcore/net.h"
-#include "kvcore/resp.h"
-#include "kvcore/reply.h"
-#include "kvcore/command.h"
+#include "kvcore/server/server.h"
+#include "kvcore/net/buffer.h"
+#include "kvcore/net/net.h"
+#include "kvcore/protocol/resp.h"
+#include "kvcore/protocol/reply.h"
+#include "kvcore/commands/command.h"
 
 #include <array>
 #include <cerrno>

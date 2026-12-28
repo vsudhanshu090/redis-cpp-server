@@ -1,6 +1,6 @@
 # `server`: many clients on one thread
 
-**Files:** `include/kvcore/server.h`, `src/server.cpp` · **Uses:** [`event_loop`](event_loop.md), [`net`](net.md),
+**Files:** `include/kvcore/server/server.h`, `src/server/server.cpp` · **Uses:** [`event_loop`](event_loop.md), [`net`](net.md),
 [`buffer`](buffer.md), [`resp`](resp.md), [`command`](command.md), [`reply`](reply.md),
 [`keyspace`](keyspace.md) · **Used by:** [`main`](main.md)
 
