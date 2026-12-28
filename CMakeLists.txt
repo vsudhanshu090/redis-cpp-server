@@ -16,6 +16,9 @@ target_link_libraries(kvcore PRIVATE project_warnings)
 add_executable(redis-server src/main.cpp)
 target_link_libraries(redis-server PRIVATE kvcore project_warnings)
 
+add_executable(latency_bench bench/latency_bench.cpp)
+target_link_libraries(latency_bench PRIVATE kvcore project_warnings)
+
 include(FetchContent)
 FetchContent_Declare(
     googletest

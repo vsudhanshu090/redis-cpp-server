@@ -30,6 +30,12 @@ public:
     // Number of keys stored
     size_t size() const;
 
+    // True when the hash table is still rehashing
+    bool is_rehashing() const;
+
+    // Continues the rehash for at most 1ms
+    void rehash_when_idle();
+
     // Clears the redis db
     void clear();
 

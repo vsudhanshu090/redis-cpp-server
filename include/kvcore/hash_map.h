@@ -2,7 +2,7 @@
 
 #include <cstddef>
 #include <functional>
-#include <utility>
+#include <chrono>
 #include <vector>
 
 using namespace std;
@@ -118,6 +118,12 @@ private:
         }
     }
 
+    // Shrink the buckets if load factor is less than 10%
+    void shrink_if_sparse() {
+        if (!is_rehashing() && buckets.size() > 16 && count < 0.1 * buckets.size())
+            start_rehash(buckets.size()/2);
+    }
+
 public:
     explicit HashMap() : buckets(16, nullptr) {}
 
@@ -162,9 +168,17 @@ public:
         rehash_step(2);
         if (erase_from(buckets, key) || erase_from(old_buckets, key)) {
             count--;
+            shrink_if_sparse();
             return true;
         }
         return false;
+    }
+
+    void rehash_for(chrono::milliseconds limit) {
+        auto deadline = chrono::steady_clock::now() + limit;
+        while (is_rehashing() && chrono::steady_clock::now() < deadline)
+            rehash_step(100);
+        shrink_if_sparse();
     }
 
     // Number of elements in the hashmap

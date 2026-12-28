@@ -1,6 +1,6 @@
 #include "kvcore/keyspace.h"
 
-#include <utility>
+#include <chrono>
 
 namespace kv {
 
@@ -22,6 +22,14 @@ bool Keyspace::contains(const string& key) const {
 
 size_t Keyspace::size() const {
     return db.size();
+}
+
+bool Keyspace::is_rehashing() const {
+    return db.is_rehashing();
+}
+
+void Keyspace::rehash_when_idle() {
+    db.rehash_for(chrono::milliseconds(1));
 }
 
 void Keyspace::clear() {
