@@ -10,6 +10,8 @@ using namespace std;
 
 namespace kv {
 
+const int64_t max_ttl_ms = 1'000'000'000'000'000;
+
 // The command handler should use a common context i.e keyspace (db)
 struct Context {
     Keyspace& keyspace;

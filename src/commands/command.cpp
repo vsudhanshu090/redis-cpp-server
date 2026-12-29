@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <charconv>
 
 namespace {
 
@@ -23,6 +24,23 @@ string to_upper(string command) {
 
 void write_wrong_arity(string& out, const string& name) {
     kv::write_error(out, "ERR wrong number of arguments for '" + name + "' command");
+}
+
+void write_invalid_expire(string& out, const string& name) {
+    kv::write_error(out, "ERR invalid expire time in '" + name + "' command");
+}
+
+bool parse_integer(const string& text, int64_t& value) {
+    const char* end = text.data() + text.size();
+    auto [ptr, ec] = from_chars(text.data(), end, value);
+    return ec == errc{} && ptr == end;
+}
+
+bool to_ttl_ms(int64_t amount, int64_t unit_ms, int64_t& ttl_ms) {
+    if (amount > kv::max_ttl_ms/unit_ms || amount < -kv::max_ttl_ms/unit_ms)
+        return false;
+    ttl_ms = amount * unit_ms;
+    return true;
 }
 
 void ping_command(kv::Context& ctx, const vector<string>& args) {
@@ -55,8 +73,83 @@ void get_command(kv::Context& ctx, const vector<string>& args) {
 }
 
 void set_command(kv::Context& ctx, const vector<string>& args) {
+    if (args.size() == 3) {
+        ctx.keyspace.set(args[1], args[2]);
+        kv::write_simple(ctx.out, "OK");
+        return;
+    }
+
+    string option = to_upper(args[3]);
+    if (args.size() != 5 || (option!="EX" && option!="PX")) {
+        kv::write_error(ctx.out, "ERR syntax error");
+        return;
+    }
+
+    int64_t amount = 0;
+    if (!parse_integer(args[4], amount)) {
+        kv::write_error(ctx.out, "ERR value is not an integer or out of range");
+        return;
+    }
+
+    int64_t unit_ms = 1;
+    if (option == "EX")
+        unit_ms = 1000;
+
+    int64_t ttl_ms = 0;
+    if (amount<=0 || !to_ttl_ms(amount, unit_ms, ttl_ms)) {
+        write_invalid_expire(ctx.out, "SET");
+        return;
+    }
+    
     ctx.keyspace.set(args[1], args[2]);
+    ctx.keyspace.expire_in(args[1], ttl_ms);
     kv::write_simple(ctx.out, "OK");
+}
+
+void expire_key(kv::Context& ctx, const vector<string>& args, const string& name, int64_t unit_ms) {
+    int64_t amount = 0;
+    if (!parse_integer(args[4], amount)) {
+        kv::write_error(ctx.out, "ERR value is not an integer or out of range");
+        return;
+    }
+
+    int64_t ttl_ms = 0;
+    if (amount<=0 || !to_ttl_ms(amount, unit_ms, ttl_ms)) {
+        write_invalid_expire(ctx.out, "SET");
+        return;
+    }
+
+    int64_t changed = 0;
+    if (ctx.keyspace.expire_in(args[1], ttl_ms))
+        changed = 1;
+    kv::write_integer(ctx.out, changed);
+}
+
+void expire_command(kv::Context& ctx, const vector<string>& args) {
+    expire_key(ctx, args, "EXPIRE", 1000);
+}
+
+void pexpire_command(kv::Context& ctx, const vector<string>& args) {
+    expire_key(ctx, args, "PEXPIRE", 1);
+}
+
+void ttl_command(kv::Context& ctx, const vector<string>& args) {
+    int64_t left_ms = ctx.keyspace.ttl(args[1]);
+    if (left_ms < 0)
+        kv::write_integer(ctx.out, left_ms);
+    else
+        kv::write_integer(ctx.out, (left_ms + 500) / 1000);
+}
+
+void pttl_command(kv::Context& ctx, const vector<string>& args) {
+    kv::write_integer(ctx.out, ctx.keyspace.ttl(args[1]));
+}
+
+void persist_command(kv::Context& ctx, const vector<string>& args) {
+    int64_t removed = 0;
+    if (ctx.keyspace.persist(args[1]))
+        removed = 1;
+    kv::write_integer(ctx.out, removed);
 }
 
 void del_command(kv::Context& ctx, const vector<string>& args) {
@@ -95,6 +188,11 @@ vector<kv::Command> commands = {
     {"GET", get_command, 2, false},
     {"SET", set_command, 3, true},
     {"DEL", del_command, -2, true},
+    {"EXPIRE", expire_command, 3, true},
+    {"PEXPIRE", pexpire_command, 3, true},
+    {"TTL", ttl_command, 2, false},
+    {"PTTL", pttl_command, 2, false},
+    {"PERSIST", persist_command, 2, false},
     {"EXISTS", exists_command, -2, false},
     {"ECHO", echo_command, 2, false},
     {"DBSIZE", dbsize_command, 1, false},
