@@ -42,7 +42,7 @@ void Keyspace::rehash_when_idle() {
     if (db.is_rehashing())
         db.rehash_for(chrono::milliseconds(1));
     else
-        db.rehash_for(chrono::milliseconds(1));
+        expires.rehash_for(chrono::milliseconds(1));
 }
 
 void Keyspace::delete_if_expired(const string& key) {
@@ -67,7 +67,7 @@ int64_t Keyspace::ttl(const string& key) {
     const int64_t* deadline = expires.find(key);
     if (deadline == nullptr)
         return -1;
-    return *deadline - now_ms();
+    return max<int64_t>(*deadline - now_ms(), 0);
 }
 
 bool Keyspace::persist(const string& key) {

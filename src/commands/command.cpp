@@ -108,14 +108,14 @@ void set_command(kv::Context& ctx, const vector<string>& args) {
 
 void expire_key(kv::Context& ctx, const vector<string>& args, const string& name, int64_t unit_ms) {
     int64_t amount = 0;
-    if (!parse_integer(args[4], amount)) {
+    if (!parse_integer(args[2], amount)) {
         kv::write_error(ctx.out, "ERR value is not an integer or out of range");
         return;
     }
 
     int64_t ttl_ms = 0;
-    if (amount<=0 || !to_ttl_ms(amount, unit_ms, ttl_ms)) {
-        write_invalid_expire(ctx.out, "SET");
+    if (amount<0 || !to_ttl_ms(amount, unit_ms, ttl_ms)) {
+        write_invalid_expire(ctx.out, name);
         return;
     }
 
@@ -186,13 +186,13 @@ void command_command(kv::Context& ctx, const vector<string>&) {
 vector<kv::Command> commands = {
     {"PING", ping_command, -1, false},
     {"GET", get_command, 2, false},
-    {"SET", set_command, 3, true},
+    {"SET", set_command, -3, true},
     {"DEL", del_command, -2, true},
     {"EXPIRE", expire_command, 3, true},
     {"PEXPIRE", pexpire_command, 3, true},
     {"TTL", ttl_command, 2, false},
     {"PTTL", pttl_command, 2, false},
-    {"PERSIST", persist_command, 2, false},
+    {"PERSIST", persist_command, 2, true},
     {"EXISTS", exists_command, -2, false},
     {"ECHO", echo_command, 2, false},
     {"DBSIZE", dbsize_command, 1, false},

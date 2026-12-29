@@ -23,8 +23,6 @@ private:
     void delete_if_expired(const string& key);
 
 public:
-    explicit Keyspace(Clock clock_function = now_ms);
-
     // Pointer to the value, or nullptr if the key is missing
     string* get(const string& key);
 
